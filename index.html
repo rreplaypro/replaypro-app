@@ -64,11 +64,12 @@
       <div class="dica" style="margin: 6px 0 0">Câmeras desta rede (celular no Wi-Fi da quadra). Toque para abrir.</div>
       <div class="cams" id="cams"><div class="dica">Carregando câmeras...</div></div>
       <div class="dica" style="margin: 10px 0 0">Não está na lista?</div>
-      <div class="dica" style="margin: 6px 0 0">Digite o endereço que aparece no painel em Opções → Estatísticas → Rede. Vazio = Wi-Fi da câmera.</div>
+      <div class="dica" style="margin: 6px 0 0">Digite o endereço que aparece no painel em Opções → Rede e toque em Salvar. O botão Abrir painel continua sempre no Wi-Fi da câmera.</div>
       <div class="rede">
         <input id="ip" type="text" inputmode="decimal" placeholder="ex.: 192.168.0.102">
         <button onclick="salvarIp()">Salvar</button>
       </div>
+      <a class="btn" id="abrir-salvo" hidden style="margin-top:10px">Abrir câmera salva</a>
       <div id="aviso"></div>
     </details>
   </div>
@@ -110,11 +111,14 @@
   </footer>
 
 <script>
-  // Endereço do painel: o salvo (rede da quadra) ou o Wi-Fi da câmera
+  // 12/12/2026: Abrir painel = SEMPRE o Wi-Fi da câmera (192.168.9.1), igual ao app Android v2.2.
+  // O endereço salvo (rede da quadra) vira um botão à parte, dentro de "Câmera na rede da quadra?".
   function lerIp() { try { return localStorage.getItem('painel_ip') || ''; } catch (e) { return ''; } }
   function atualizarLink() {
     const ip = lerIp();
-    document.getElementById('abrir-painel').href = 'http://' + (ip || '192.168.9.1') + ':5000/';
+    document.getElementById('abrir-painel').href = 'http://192.168.9.1:5000/';
+    const b = document.getElementById('abrir-salvo');
+    b.hidden = !ip; if (ip) { b.href = 'http://' + ip + ':5000/'; b.textContent = 'Abrir câmera salva (' + ip + ')'; }
     document.getElementById('ip').value = ip;
   }
   function salvarIp() {
@@ -122,7 +126,7 @@
     if (ip && !/^[A-Za-z0-9.-]{3,63}$/.test(ip)) { document.getElementById('aviso').innerText = 'Endereço inválido. Use só os números, ex.: 192.168.0.102'; return; }
     try { ip ? localStorage.setItem('painel_ip', ip) : localStorage.removeItem('painel_ip'); } catch (e) { }
     atualizarLink();
-    document.getElementById('aviso').innerText = ip ? 'Salvo: o painel abre em ' + ip : 'Apagado: o painel abre no Wi-Fi da câmera.';
+    document.getElementById('aviso').innerText = ip ? 'Salvo. Use o botão Abrir câmera salva.' : 'Apagado.';
   }
   atualizarLink();
 
