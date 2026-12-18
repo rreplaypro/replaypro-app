@@ -167,13 +167,26 @@
   // "pilha" guarda os endereços que esta tela abriu, para voltar direto aos dias depois de escolher a quadra.
   let pilha = [];
   function ir(h) { pilha.push(h); location.hash = h; }
-  function voltar() { if (location.hash) history.back(); else App.voltarInicio(); }
+  // Na tela da quadra (sem #): se o local tem várias câmeras, volta para a lista delas; senão, para o início.
+  // Telas abertas por esta página (pilha) voltam um passo; a lista de câmeras aberta pelo voltar vai para os locais.
+  function voltar() {
+    if (location.hash) {
+      if (pilha.length) history.back();
+      else if (location.hash.startsWith('#local=')) location.replace('#quadras');
+      else App.voltarInicio();
+      return;
+    }
+    const q = quadraSalva(), local = q && q.local;
+    const n = local && quadras ? quadras.filter(x => x.local === local).length : 0;
+    if (n > 1) { pilha = []; location.replace('#local=' + encodeURIComponent(local)); }
+    else App.voltarInicio();
+  }
   function trocarQuadra() { ir('quadras'); }
 
   function escolherQuadra(i) {
     App.salvarQuadra(JSON.stringify(quadras[i]));
     const passos = pilha.length;
-    if (!passos) { mostrarTela(); return; }
+    if (!passos) { if (location.hash) location.replace('#'); else mostrarTela(); return; }
     history.go(-passos);
     // garantia: se o navegador juntou passos do histórico e não voltou, vai direto para os dias
     setTimeout(() => { if (location.hash) { pilha = []; location.replace('#'); } }, 400);
@@ -193,7 +206,7 @@
 
   function carregarQuadras(depois) {
     if (quadras) { depois({}); return; }
-    carregando('<div class="msg">Carregando quadras...</div>', async () => {
+    carregando('<div class="msg">Carregando câmeras...</div>', async () => {
       const dados = await consultar(() => App.listarQuadras());
       if (dados.erro) { mostrarErro(dados, 'Confira a internet e tente de novo.'); return; }
       quadras = dados.quadras || [];
@@ -204,10 +217,10 @@
   // --- Tela: lista de locais (da planilha) ---
   function mostrarLocais() {
     carregarQuadras(dados => {
-      if (!quadras.length) { document.getElementById('tela').innerHTML = '<div class="msg">Nenhuma quadra cadastrada ainda.</div>'; return; }
+      if (!quadras.length) { document.getElementById('tela').innerHTML = '<div class="msg">Nenhuma câmera cadastrada ainda.</div>'; return; }
       document.getElementById('tela').innerHTML =
         (dados.offline ? '<div class="msg" style="padding:6px">Sem internet: mostrando a última lista.</div>' : '') +
-        `<input class="busca" id="busca" type="search" placeholder="Buscar local, quadra ou cidade" oninput="filtrarLocais()">
+        `<input class="busca" id="busca" type="search" placeholder="Buscar local, câmera ou cidade" oninput="filtrarLocais()">
          <div class="rotulo">Onde você jogou?</div><div id="lista-locais"></div>`;
       window.scrollTo(0, 0);
       filtrarLocais();
@@ -220,7 +233,7 @@
     document.getElementById('lista-locais').innerHTML = lista.length ? lista.map(l => {
       const qtd = l.itens.length;
       const acao = qtd === 1 ? `escolherQuadra(${l.itens[0]})` : `ir('local=' + ${esc(JSON.stringify(encodeURIComponent(l.nome)))})`;
-      const linha2 = [l.cidade, qtd > 1 ? `${qtd} quadras` : (quadras[l.itens[0]].nome !== l.nome ? quadras[l.itens[0]].nome : '')].filter(Boolean).join(' · ');
+      const linha2 = [l.cidade, qtd > 1 ? `${qtd} câmeras` : (quadras[l.itens[0]].nome !== l.nome ? quadras[l.itens[0]].nome : '')].filter(Boolean).join(' · ');
       return `<button class="item" onclick="${acao}">
         ${logoQuadra(l)}
         <span class="texto">${esc(l.nome)}<span class="linha2">${esc(linha2)}</span></span>${SETA}
@@ -235,7 +248,7 @@
       if (!l) { mostrarLocais(); return; }
       document.getElementById('tela').innerHTML = `<div class="quadra">${logoQuadra(l)}
           <span class="texto">${esc(l.nome)}<span class="linha2">${esc(l.cidade)}</span></span></div>
-        <div class="rotulo">Qual quadra?</div>` + l.itens.map(i => `
+        <div class="rotulo">Qual câmera?</div>` + l.itens.map(i => `
         <button class="item" onclick="escolherQuadra(${i})">
           <span class="logo-quadra">${ICONE_QUADRA}</span>
           <span class="texto">${esc(quadras[i].nome)}</span>${SETA}
@@ -297,7 +310,7 @@
       const dd = await diasDaQuadra(q);
       if (dd.erro || dd.error) { mostrarErro(dd, 'Confira a internet e tente de novo.'); return; }
       const dias = dd.dias || [];
-      if (!dias.length) { document.getElementById('tela').innerHTML = cabecalhoQuadra(q) + '<div class="msg">Nenhum replay nesta quadra ainda.</div>'; return; }
+      if (!dias.length) { document.getElementById('tela').innerHTML = cabecalhoQuadra(q) + '<div class="msg">Nenhum replay nesta câmera ainda.</div>'; return; }
       const dia = dias.find(d => d.id === diaId) || dias[0];
       const dv = await videosDoDia(dia.id);
       if (dv.erro || dv.error) { mostrarErro(dv, 'Confira a internet e tente de novo.'); return; }
@@ -320,7 +333,7 @@
       if (dd.erro || dd.error) { mostrarErro(dd, 'Confira a internet e tente de novo.'); return; }
       const dias = dd.dias || [];
       document.getElementById('tela').innerHTML = cabecalhoQuadra(q) + (!dias.length
-        ? '<div class="msg">Nenhum replay nesta quadra ainda.</div>'
+        ? '<div class="msg">Nenhum replay nesta câmera ainda.</div>'
         : '<div class="rotulo">Escolha o dia</div>' + dias.map(d => `
           <button class="item" onclick='escolherDia(${esc(JSON.stringify(linkDia(d)))})'>
             ${ICONE_DIA}<span class="texto">${dataPasta(d.name)}<span class="linha2">${quandoPasta(d.name)}</span></span>${SETA}
