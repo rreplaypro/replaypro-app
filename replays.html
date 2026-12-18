@@ -167,7 +167,8 @@
   // "pilha" guarda os endereços que esta tela abriu, para voltar direto aos dias depois de escolher a quadra.
   let pilha = [];
   function ir(h) { pilha.push(h); location.hash = h; }
-  // Na tela da quadra (sem #): se o local tem várias câmeras, volta para a lista delas; senão, para o início.
+  // Na tela da câmera (sem #): se o local tem várias câmeras, volta para a lista delas; se tem uma só (Cajuri, qlr...),
+  // volta para a lista de locais. Da lista de locais o voltar vai para o início.
   // Telas abertas por esta página (pilha) voltam um passo; a lista de câmeras aberta pelo voltar vai para os locais.
   function voltar() {
     if (location.hash) {
@@ -178,8 +179,9 @@
     }
     const q = quadraSalva(), local = q && q.local;
     const n = local && quadras ? quadras.filter(x => x.local === local).length : 0;
-    if (n > 1) { pilha = []; location.replace('#local=' + encodeURIComponent(local)); }
-    else App.voltarInicio();
+    pilha = [];
+    if (n > 1) location.replace('#local=' + encodeURIComponent(local));
+    else location.replace('#quadras');
   }
   function trocarQuadra() { ir('quadras'); }
 
